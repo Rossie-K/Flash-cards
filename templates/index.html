@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Your Decks | Flashcards{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Learning hub</p>
+    <h1>Your decks</h1>
+    <p class="subtext">Pick a deck to study, create one, or import cards from a document.</p>
+  </div>
+  <div class="hero-actions">
+    <a href="{{ url_for('import_content') }}" class="btn btn-secondary btn-lg">Import</a>
+    <a href="{{ url_for('new_deck') }}" class="btn btn-primary btn-lg">+ Create deck</a>
+  </div>
+</section>
+
+{% if decks %}
+  <div class="deck-grid">
+    {% for deck in decks %}
+      <a class="deck-card" href="{{ url_for('view_deck', deck_id=deck.id) }}">
+        <div class="deck-card-top">
+          <span class="deck-pill">{{ deck.cards|length }} card{{ '' if deck.cards|length == 1 else 's' }}</span>
+        </div>
+        <h2 class="deck-title">{{ deck.name }}</h2>
+        <p class="deck-desc">{{ deck.description or "No description yet." }}</p>
+        <span class="deck-cta">Open deck →</span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">📚</div>
+    <h2>No decks yet</h2>
+    <p>Create your first deck and start adding flashcards.</p>
+    <a href="{{ url_for('new_deck') }}" class="btn btn-primary">Create your first deck</a>
+  </div>
+{% endif %}
+{% endblock %}

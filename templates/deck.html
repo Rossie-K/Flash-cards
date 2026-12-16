@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.name }} | Flashcards{% endblock %}
+{% block content %}
+<section class="deck-header">
+  <div>
+    <p class="eyebrow">Deck</p>
+    <h1>{{ deck.name }}</h1>
+    <p class="subtext">{{ deck.description or "No description provided." }}</p>
+  </div>
+  <div class="deck-header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('index') }}">← All decks</a>
+    <form method="POST" action="{{ url_for('delete_deck', deck_id=deck.id) }}" onsubmit="return confirm('Delete this deck and all its cards?');">
+      <button class="btn btn-danger" type="submit">Delete deck</button>
+    </form>
+  </div>
+</section>
+
+<section class="study-area">
+  <div class="study-card-wrap">
+    <div class="flip-card" id="flipCard" tabindex="0" role="button" aria-label="Flip card">
+      <div class="flip-card-inner">
+        <div class="flip-card-face flip-card-front">
+          <div>
+            <p class="card-label">Question</p>
+            <p class="card-text" id="cardFront">No cards yet</p>
+          </div>
+        </div>
+        <div class="flip-card-face flip-card-back">
+          <div>
+            <p class="card-label">Answer</p>
+            <p class="card-text" id="cardBack">Add a card to start studying</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="study-meta">
+      <span class="muted" id="cardCounter">0 / 0</span>
+      <span class="muted hint">Click card or press Space to flip</span>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" id="prevBtn" type="button">← Prev</button>
+      <button class="btn btn-secondary" id="flipBtn" type="button">Flip</button>
+      <button class="btn btn-secondary" id="nextBtn" type="button">Next →</button>
+    </div>
+    <div class="danger-row">
+      <button class="btn btn-danger" id="deleteCardBtn" type="button">Delete this card</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel add-card-panel">
+  <div class="panel-header compact">
+    <h2>Add a new card</h2>
+    <p class="subtext">Keep prompts short and answers clear.</p>
+  </div>
+  <form class="form form-inline" id="addCardForm">
+    <input type="hidden" id="deckId" value="{{ deck.id }}">
+    <label class="field">
+      <span>Front</span>
+      <input type="text" id="frontInput" placeholder="Question or prompt" required>
+    </label>
+    <label class="field">
+      <span>Back</span>
+      <input type="text" id="backInput" placeholder="Answer" required>
+    </label>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Add card</button>
+    </div>
+  </form>
+  <p class="muted small" id="addCardMsg"></p>
+</section>
+
+<script>
+(function () {
+  const deckId = document.getElementById('deckId').value;
+  let cards = [];
+  let idx = 0;
+
+  const cardFront = document.getElementById('cardFront');
+  const cardBack = document.getElementById('cardBack');
+  const cardCounter = document.getElementById('cardCounter');
+  const flipCard = document.getElementById('flipCard');
+
+  function render() {
+    if (!cards.length) {
+      cardFront.textContent = 'No cards yet';
+      cardBack.textContent = 'Add a card to start studying';
+      cardCounter.textContent = '0 / 0';
+      return;
+    }
+    idx = Math.max(0, Math.min(idx, cards.length - 1));
+    cardFront.textContent = cards[idx].front;
+    cardBack.textContent = cards[idx].back;
+    cardCounter.textContent = (idx + 1) + ' / ' + cards.length;
+    flipCard.classList.remove('flipped');
+  }
+
+  async function loadCards() {
+    try {
+      const res = await fetch('/api/decks/' + deckId + '/cards');
+      cards = await res.json();
+      idx = 0;
+      render();
+    } catch (e) {
+      cardFront.textContent = 'Could not load cards';
+      cardBack.textContent = '';
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function () {
+    if (!cards.length) return;
+    idx = (idx - 1 + cards.length) % cards.length;
+    render();
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    if (!cards.length) return;
+    idx = (idx + 1) % cards.length;
+    render();
+  });
+
+  document.getElementById('flipBtn').addEventListener('click', function () {
+    if (!cards.length) return;
+    flipCard.classList.toggle('flipped');
+  });
+
+  flipCard.addEventListener('click', function () {
+    if (!cards.length) return;
+    flipCard.classList.toggle('flipped');
+  });
+
+  flipCard.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (cards.length) flipCard.classList.toggle('flipped');
+    }
+  });
+
+  document.getElementById('addCardForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const msg = document.getElementById('addCardMsg');
+    msg.textContent = '';
+    const front = document.getElementById('frontInput').value.trim();
+    const back = document.getElementById('backInput').value.trim();
+    if (!front || !back) return;
+
+    const res = await fetch('/api/cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ front, back, deck_id: Number(deckId) })
+    });
+    if (!res.ok) {
+      msg.textContent = 'Could not add card. Try again.';
+      return;
+    }
+    document.getElementById('frontInput').value = '';
+    document.getElementById('backInput').value = '';
+    msg.textContent = 'Card added.';
+    await loadCards();
+    idx = cards.length - 1;
+    render();
+  });
+
+  document.getElementById('deleteCardBtn').addEventListener('click', async function () {
+    if (!cards.length) return;
+    const card = cards[idx];
+    if (!confirm('Delete this card?')) return;
+    const res = await fetch('/api/cards/' + card.id, { method: 'DELETE' });
+    if (!res.ok) return;
+    await loadCards();
+    render();
+  });
+
+  loadCards();
+})();
+</script>
+{% endblock %}

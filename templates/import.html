@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Import | Flashcards{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <p class="eyebrow">Import</p>
+    <h1>Create from a document</h1>
+    <p class="subtext">Upload a <strong>.txt</strong> or <strong>.pdf</strong> file to generate flashcards or quiz cards.</p>
+  </div>
+
+  {% if error %}
+    <div class="alert">{{ error }}</div>
+  {% endif %}
+
+  <form class="form" method="POST" action="{{ url_for('import_content') }}" enctype="multipart/form-data">
+    <label class="field">
+      <span>Target deck</span>
+      <select name="deck_id" required>
+        <option value="">Select a deck</option>
+        {% for d in decks %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Mode</span>
+      <select name="mode" required>
+        <option value="flashcards">Flashcards (Term | Definition)</option>
+        <option value="quiz">Quiz (Q: ... / A: ...)</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Document file</span>
+      <input type="file" name="docfile" accept=".txt,.pdf" required>
+    </label>
+
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Import</button>
+    </div>
+  </form>
+
+  <div class="import-help">
+    <h3>Format tips</h3>
+    <p><strong>Flashcards:</strong> one per line, e.g. <code>Photosynthesis | process plants use to make food</code></p>
+    <p><strong>Quiz:</strong> blocks like</p>
+    <pre>Q: What is H2O?
+A: Water</pre>
+  </div>
+</section>
+{% endblock %}

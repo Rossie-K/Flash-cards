@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}New Deck | Flashcards{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <p class="eyebrow">New deck</p>
+    <h1>Create a deck</h1>
+    <p class="subtext">Give it a clear name and an optional description.</p>
+  </div>
+
+  <form class="form" method="POST" action="{{ url_for('new_deck') }}">
+    <label class="field">
+      <span>Deck name</span>
+      <input type="text" name="name" placeholder="e.g. Biology Chapter 1" required>
+    </label>
+    <label class="field">
+      <span>Description (optional)</span>
+      <textarea name="description" rows="4" placeholder="What is this deck about?"></textarea>
+    </label>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Create deck</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
